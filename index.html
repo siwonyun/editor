@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
+    <title>Editor | Siwon Yun</title>
+    <link rel="canonical" href="https://siwonyun.github.io/editor/">
+
+    <script>
+      /* Resolve the theme before first paint so the page never flashes. */
+      (function () {
+        var root = document.documentElement;
+        var pref = 'auto';
+        try { pref = localStorage.getItem('notes-theme') || 'auto'; } catch (e) {}
+        if (pref !== 'light' && pref !== 'dark') pref = 'auto';
+        root.setAttribute('data-theme-pref', pref);
+        root.setAttribute('data-theme', pref === 'auto'
+          ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+          : pref);
+      })();
+    </script>
+
+    <link rel="stylesheet" href="https://siwonyun.github.io/assets/css/style.css">
+    <link rel="stylesheet" href="https://siwonyun.github.io/assets/css/latex-extras.css">
+    <link rel="stylesheet" href="https://siwonyun.github.io/assets/css/site.css">
+    <link rel="stylesheet" href="./editor.css">
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.17.0/katex.min.css"
+          referrerpolicy="no-referrer">
+
+    <link rel="icon" href="https://siwonyun.github.io/assets/favicon/favicon.ico">
+    <link rel="icon" type="image/png" sizes="16x16" href="https://siwonyun.github.io/assets/favicon/favicon-16x16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="https://siwonyun.github.io/assets/favicon/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="https://siwonyun.github.io/assets/favicon/favicon-96x96.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="https://siwonyun.github.io/assets/favicon/android-icon-192x192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="https://siwonyun.github.io/assets/favicon/apple-icon-180x180.png">
+    <link rel="manifest" href="https://siwonyun.github.io/assets/favicon/manifest.json">
+    <meta name="theme-color" content="#f9fafb" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#292929" media="(prefers-color-scheme: dark)">
+  </head>
+
+  <!--
+    A tool, not prose: no 80ch column, and the panes fill the window. The
+    preview pane carries the reading classes itself so what you see there is
+    styled exactly like a real page.
+  -->
+  <body class="editor-body has-page-nav">
+    <nav class="page-nav" aria-label="Site">
+      <div class="page-nav-inner">
+        <a class="page-nav-brand" href="https://siwonyun.github.io/">Siwon Yun</a>
+        <ul class="page-nav-links">
+          <li><a href="https://siwonyun.github.io/">Home</a></li>
+          <li><a href="https://siwonyun.github.io/photos/">Photos</a></li>
+          <li><a href="https://siwonyun.github.io/cv/">CV</a></li>
+        </ul>
+      </div>
+    </nav>
+
+    <div class="page-menu" data-page-menu>
+      <button type="button" class="page-menu-button" data-page-menu-button
+              aria-haspopup="true" aria-expanded="false" aria-label="Page options">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <circle cx="3" cy="8" r="1.5" fill="currentColor"/>
+          <circle cx="8" cy="8" r="1.5" fill="currentColor"/>
+          <circle cx="13" cy="8" r="1.5" fill="currentColor"/>
+        </svg>
+      </button>
+
+      <div class="page-menu-popover" data-page-menu-popover hidden>
+        <p class="page-menu-label" id="page-menu-theme-label">Theme</p>
+        <div class="page-menu-group" role="radiogroup" aria-labelledby="page-menu-theme-label">
+          <button type="button" role="radio" aria-checked="false" data-theme-choice="light">Light</button>
+          <button type="button" role="radio" aria-checked="false" data-theme-choice="dark">Dark</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="editor">
+      <div class="editor-topbar">
+        <select class="editor-examples" data-editor-example aria-label="Example note"
+                title="Load an example into the editor">
+          <option value="">example…</option>
+          <option value="starter">starter</option>
+          <option value="styleguide">style guide</option>
+          <option value="styleguide-ko">style guide (한국어)</option>
+        </select>
+
+        <label class="editor-file" title="Open a markdown file">
+          open<input type="file" accept=".md,.markdown,text/markdown" data-editor-open hidden>
+        </label>
+        <input type="text" class="editor-name" data-editor-name value="new-note.md"
+               aria-label="File name" spellcheck="false">
+        <button type="button" class="editor-download" data-editor-download>download</button>
+      </div>
+
+      <div class="editor-panes">
+        <div class="editor-preview" data-editor-preview>
+          <div class="editor-device">
+            <div class="editor-nav-slot" data-editor-nav
+                 data-site-title="Siwon Yun"></div>
+            <div class="markdown-body latex-extras latex-page indent-pars" data-editor-render></div>
+          </div>
+        </div>
+
+        <!--
+          The seam itself is the handle — drag it to resize — and the controls
+          ride on top of the line rather than in a bar of their own.
+        -->
+        <div class="editor-divider" data-editor-divider role="separator"
+             aria-label="Resize — drag to move, double-click for even halves">
+          <div class="editor-chips">
+            <button type="button" data-editor-swap title="Swap editor and preview">⇅</button>
+            <button type="button" data-editor-split title="Stack or split side by side">⊞</button>
+            <span class="editor-chip-sep"></span>
+            <button type="button" data-device="full" aria-pressed="true" title="Full width"><span class="chip-long">full</span><span class="chip-short">F</span></button>
+            <button type="button" data-device="tablet" aria-pressed="false" title="Tablet, 820px"><span class="chip-long">tablet</span><span class="chip-short">T</span></button>
+            <button type="button" data-device="phone" aria-pressed="false" title="Phone, 390px"><span class="chip-long">phone</span><span class="chip-short">P</span></button>
+          </div>
+        </div>
+
+        <div class="editor-code">
+      <div class="editor-tools" role="toolbar" aria-label="Markdown tools">
+        <div class="editor-tool-group">
+          <button type="button" data-snippet="h2" title="section (## )">H2</button>
+          <button type="button" data-snippet="h3" title="subsection (### )">H3</button>
+          <button type="button" data-snippet="bold" title="bold"><b>B</b></button>
+          <button type="button" data-snippet="italic" title="italic"><i>I</i></button>
+          <button type="button" data-snippet="ul" title="list">list</button>
+          <button type="button" data-snippet="table" title="table">table</button>
+        </div>
+
+        <div class="editor-tool-group">
+          <button type="button" data-snippet="link" title="link">link</button>
+          <button type="button" data-editor-sitelink title="Link to a page on this site — typing [[ opens it too">[[ site</button>
+          <button type="button" data-snippet="figure" title="figure — you can also drop an image in">figure</button>
+          <button type="button" data-snippet="footnote" title="footnote">footnote</button>
+          <button type="button" data-snippet="sidenote-text" title="sidenote, text only">sidenote</button>
+          <button type="button" data-snippet="sidenote" title="sidenote with a picture">sidenote+img</button>
+        </div>
+
+        <div class="editor-tool-group">
+          <button type="button" data-snippet="math-inline" title="inline math">$$x$$</button>
+          <button type="button" data-snippet="math-block" title="display math">math</button>
+        </div>
+
+        <div class="editor-tool-group">
+          <select data-snippet-menu aria-label="Block">
+            <option value="">paragraph…</option>
+            <option value="h4">H4 heading</option>
+            <option value="quote">quote</option>
+            <option value="hr">hr rule</option>
+            <option value="codeblock">code block</option>
+          </select>
+          <select data-snippet-menu aria-label="Inline">
+            <option value="">inline…</option>
+            <option value="code">code</option>
+            <option value="sup">sup</option>
+            <option value="kbd">kbd</option>
+            <option value="ol">ordered list</option>
+          </select>
+          <select data-snippet-menu aria-label="Math">
+            <option value="">math…</option>
+            <option value="aligned">aligned</option>
+            <option value="cases">cases</option>
+            <option value="matrix">matrix</option>
+          </select>
+          <select data-snippet-menu aria-label="Environment">
+            <option value="">environment…</option>
+            <option value="theorem">theorem</option>
+            <option value="lemma">lemma</option>
+            <option value="definition">definition</option>
+            <option value="proof">proof</option>
+          </select>
+        </div>
+
+      </div>
+          <div class="editor-code-body">
+            <div class="editor-gutter" data-editor-gutter aria-hidden="true"></div>
+            <pre class="editor-highlight" data-editor-highlight aria-hidden="true"></pre>
+
+            <!--
+              Table controls belong to the table, not to the toolbar. They split
+              by what they act on: the cell bar edits the row and column the
+              caret is in and rides beside it, while tidy and wide act on the
+              whole table and wait at its last line, where its IAL would go.
+            -->
+            <div class="editor-rowbar" data-editor-cellbar hidden>
+              <div class="editor-rowbar-line" data-mode="md">
+                <span class="editor-rowbar-label">col</span>
+                <button type="button" data-snippet="col-left" title="add a column to the left">+←</button>
+                <button type="button" data-snippet="col-right" title="add a column to the right">+→</button>
+                <button type="button" data-snippet="col-cut" title="delete this column">✕</button>
+                <span class="editor-rowbar-sep"></span>
+                <span class="editor-rowbar-label">row</span>
+                <button type="button" data-snippet="row-above" title="add a row above">+↑</button>
+                <button type="button" data-snippet="row-below" title="add a row below">+↓</button>
+                <button type="button" data-snippet="row-cut" title="delete this row">✕</button>
+              </div>
+
+              <div class="editor-rowbar-line" data-mode="md">
+                <span class="editor-rowbar-label">align</span>
+                <button type="button" data-snippet="col-align-left" aria-pressed="false" title="align this column left">L</button>
+                <button type="button" data-snippet="col-align-center" aria-pressed="false" title="centre this column">C</button>
+                <button type="button" data-snippet="col-align-right" aria-pressed="false" title="align this column right">R</button>
+              </div>
+
+              <div class="editor-rowbar-line" data-mode="html">
+                <span class="editor-rowbar-label">cell</span>
+                <button type="button" data-snippet="merge-right" title="merge with the cell to the right">merge→</button>
+                <button type="button" data-snippet="merge-down" title="merge with the cell below">merge↓</button>
+                <button type="button" data-snippet="unmerge" title="split this cell back apart">split</button>
+                <span class="editor-rowbar-sep"></span>
+                <span class="editor-rowbar-label">row</span>
+                <button type="button" data-snippet="row-above" title="add a row above">+↑</button>
+                <button type="button" data-snippet="row-below" title="add a row below">+↓</button>
+                <button type="button" data-snippet="row-cut" title="delete this row">✕</button>
+              </div>
+
+              <div class="editor-rowbar-line" data-mode="html">
+                <span class="editor-rowbar-label">rule</span>
+                <button type="button" data-snippet="rule-top" aria-pressed="false" title="rule along the top of this cell">↑</button>
+                <button type="button" data-snippet="rule-left" aria-pressed="false" title="rule down the left of this cell">←</button>
+                <button type="button" data-snippet="rule-right" aria-pressed="false" title="rule down the right of this cell">→</button>
+                <button type="button" data-snippet="rule-bottom" aria-pressed="false" title="rule along the bottom of this cell">↓</button>
+                <span class="editor-rowbar-sep"></span>
+                <span class="editor-rowbar-label">align</span>
+                <button type="button" data-snippet="align-left" aria-pressed="false" title="align left">L</button>
+                <button type="button" data-snippet="align-center" aria-pressed="false" title="align centre">C</button>
+                <button type="button" data-snippet="align-right" aria-pressed="false" title="align right">R</button>
+                <span class="editor-rowbar-sep"></span>
+                <button type="button" data-snippet="valign-top" aria-pressed="false" title="sit at the top">T</button>
+                <button type="button" data-snippet="valign-middle" aria-pressed="false" title="sit in the middle">M</button>
+                <button type="button" data-snippet="valign-bottom" aria-pressed="false" title="sit at the bottom">B</button>
+              </div>
+            </div>
+
+            <div class="editor-rowbar" data-editor-tablebar hidden>
+              <div class="editor-rowbar-line">
+                <button type="button" data-snippet="tidy-table"
+                        title="lay this table out again">tidy</button>
+                <button type="button" data-snippet="full-width" aria-pressed="false"
+                        title="let this table fill the text column — press again to undo">wide</button>
+                <button type="button" data-mode="md" data-snippet="to-html"
+                        title="rewrite this table as HTML, where cells can be merged">to html</button>
+              </div>
+            </div>
+            <textarea class="editor-input" data-editor-input spellcheck="false"
+                      aria-label="Markdown"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="editor-status" data-editor-status aria-live="polite"></div>
+    </div>
+
+    <div class="editor-complete" data-editor-complete hidden role="listbox"></div>
+
+    <!--
+      The same heading anchors a real page grows on hover. editor.js re-adds them
+      after each redraw, so this only has to be on the page.
+    -->
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/anchor-js/4.1.0/anchor.min.js"></script>
+
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.17.0/katex.min.js"
+            referrerpolicy="no-referrer"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.17.0/contrib/auto-render.min.js"
+            referrerpolicy="no-referrer"></script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/marked/16.3.0/lib/marked.umd.min.js"
+            referrerpolicy="no-referrer"></script>
+    <script defer src="https://siwonyun.github.io/assets/js/site.js"></script>
+    <script defer src="./examples/starter.js"></script>
+    <script defer src="./examples/styleguide.js"></script>
+    <script defer src="./examples/styleguide-ko.js"></script>
+    <script defer src="./editor.js"></script>
+  </body>
+</html>
